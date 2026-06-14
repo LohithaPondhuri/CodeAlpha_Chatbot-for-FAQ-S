@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Lohitha's Work Place.AI — FAQ Chatbot</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #f0ede8;
+    --surface: #e8e3dc;
+    --card: #ffffff;
+    --bot-bubble: #1a1a2e;
+    --user-bubble: #e84855;
+    --text: #1a1a2e;
+    --muted: #8a8580;
+    --accent: #e84855;
+    --accent2: #3d5a80;
+    --border: #d8d3cc;
+    --code-bg: #f5f0eb;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Top bar */
+  .topbar {
+    background: var(--bot-bubble);
+    padding: 0 24px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    box-shadow: 0 2px 16px rgba(26,26,46,0.3);
+  }
+
+  .bot-identity {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .bot-avatar {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--accent), #ff6b6b);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem;
+    position: relative;
+  }
+  .online-dot {
+    position: absolute;
+    bottom: -2px; right: -2px;
+    width: 10px; height: 10px;
+    background: #4ade80;
+    border-radius: 50%;
+    border: 2px solid var(--bot-bubble);
+  }
+
+  .bot-name {
+    color: #fff;
+    font-weight: 600;
+    font-size: 1rem;
+    letter-spacing: -0.3px;
+  }
+  .bot-status {
+    color: rgba(255,255,255,0.4);
+    font-size: 0.75rem;
+    font-family: 'JetBrains Mono', monospace;
+    margin-top: 1px;
+  }
+
+  .topbar-right {
+    display: flex;
+    gap: 8px;
+  }
+  .top-btn {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: rgba(255,255,255,0.7);
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .top-btn:hover { background: rgba(255,255,255,0.15); color: #fff; }
+
+  /* Main layout */
+  .main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 260px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 20px 16px;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 700px) { .sidebar { display: none; } }
+
+  .sidebar-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  .topic-btn {
+    width: 100%;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    text-align: left;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.85rem;
+    color: var(--text);
+    cursor: pointer;
+    margin-bottom: 8px;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .topic-btn:hover { background: var(--card); border-color: var(--accent); color: var(--accent); }
+  .topic-icon { font-size: 1rem; }
+
+  .divider { height: 1px; background: var(--border); margin: 16px 0; }
+
+  .confidence-display {
+    background: var(--card);
+    border-radius: 10px;
+    padding: 14px;
+    border: 1px solid var(--border);
+  }
+  .conf-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .conf-bar-wrap { margin-bottom: 8px; }
+  .conf-bar-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; display: flex; justify-content: space-between; }
+  .conf-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .conf-fill { height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent)); border-radius: 3px; transition: width 0.5s ease; width: 0%; }
+
+  /* Chat area */
+  .chat-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    scroll-behavior: smooth;
+  }
+  .messages::-webkit-scrollbar { width: 6px; }
+  .messages::-webkit-scrollbar-track { background: transparent; }
+  .messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* Message bubbles */
+  .msg-row {
+    display: flex;
+    gap: 12px;
+    animation: msgIn 0.3s ease both;
+  }
+  .msg-row.user { flex-direction: row-reverse; }
+
+  @keyframes msgIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg-avatar {
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .msg-avatar.bot { background: var(--bot-bubble); }
+  .msg-avatar.user { background: var(--user-bubble); }
+
+  .bubble {
+    max-width: 68%;
+    padding: 12px 16px;
+    border-radius: 16px;
+    line-height: 1.6;
+    font-size: 0.92rem;
+  }
+  .bubble.bot {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-top-left-radius: 4px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .bubble.user {
+    background: var(--user-bubble);
+    color: #fff;
+    border-top-right-radius: 4px;
+  }
+
+  .bubble-meta {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .bubble.user + .bubble-meta { text-align: right; }
+
+  .msg-col { display: flex; flex-direction: column; }
+
+  /* Typing indicator */
+  .typing-indicator {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    padding: 14px 16px;
+  }
+  .typing-dot {
+    width: 7px; height: 7px;
+    background: var(--muted);
+    border-radius: 50%;
+    animation: typingBounce 1s ease-in-out infinite;
+  }
+  .typing-dot:nth-child(2) { animation-delay: 0.15s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes typingBounce { 0%,60%,100%{transform:translateY(0);} 30%{transform:translateY(-8px);} }
+
+  /* Suggestions */
+  .suggestions {
+    padding: 0 24px 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .suggestion-chip {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 50px;
+    padding: 6px 14px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text);
+  }
+  .suggestion-chip:hover { border-color: var(--accent); color: var(--accent); background: rgba(232,72,85,0.05); }
+
+  /* Input area */
+  .input-area {
+    padding: 16px 24px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+  }
+
+  .input-wrap {
+    flex: 1;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    display: flex;
+    align-items: flex-end;
+    padding: 10px 14px;
+    gap: 8px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .input-wrap:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(232,72,85,0.12);
+  }
+
+  #userInput {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.93rem;
+    color: var(--text);
+    resize: none;
+    max-height: 100px;
+    line-height: 1.5;
+  }
+  #userInput::placeholder { color: var(--muted); }
+
+  .send-btn {
+    width: 42px; height: 42px;
+    background: var(--accent);
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .send-btn:hover { background: #c73642; transform: scale(1.05); }
+  .send-btn:active { transform: scale(0.95); }
+
+  /* Welcome card */
+  .welcome-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 4px;
+    border-left: 4px solid var(--accent);
+  }
+  .welcome-card h3 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .welcome-card p { font-size: 0.88rem; color: var(--muted); line-height: 1.6; }
+
+  /* Confidence badge */
+  .conf-badge {
+    display: inline-block;
+    background: rgba(61,90,128,0.12);
+    border: 1px solid rgba(61,90,128,0.25);
+    color: var(--accent2);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Topbar -->
+<div class="topbar">
+  <div class="bot-identity">
+    <div class="bot-avatar">🤖<div class="online-dot"></div></div>
+    <div>
+      <div class="bot-name">Lohitha's Work Place.AI</div>
+      <div class="bot-status">// AI FAQ Assistant • Online</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <button class="top-btn" onclick="clearChat()">↺ Reset</button>
+    <button class="top-btn" onclick="showFAQs()">📋 View FAQs</button>
+  </div>
+</div>
+
+<!-- Main -->
+<div class="main">
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-title">Quick Topics</div>
+    <button class="topic-btn" onclick="askTopic('What services do you offer?')"><span class="topic-icon">🛠</span> Services</button>
+    <button class="topic-btn" onclick="askTopic('How do I contact support?')"><span class="topic-icon">📞</span> Contact</button>
+    <button class="topic-btn" onclick="askTopic('What are your pricing plans?')"><span class="topic-icon">💰</span> Pricing</button>
+    <button class="topic-btn" onclick="askTopic('How do I reset my password?')"><span class="topic-icon">🔑</span> Account</button>
+    <button class="topic-btn" onclick="askTopic('What is your refund policy?')"><span class="topic-icon">↩</span> Refunds</button>
+    <button class="topic-btn" onclick="askTopic('How do I get started?')"><span class="topic-icon">🚀</span> Get Started</button>
+    <button class="topic-btn" onclick="askTopic('Is my data secure?')"><span class="topic-icon">🔒</span> Security</button>
+    <button class="topic-btn" onclick="askTopic('Do you have a mobile app?')"><span class="topic-icon">📱</span> Mobile</button>
+
+    <div class="divider"></div>
+
+    <div class="confidence-display">
+      <div class="conf-label">Last Match Score</div>
+      <div class="conf-bar-wrap">
+        <div class="conf-bar-label"><span>Similarity</span><span id="confPercent">—</span></div>
+        <div class="conf-bar"><div class="conf-fill" id="confFill"></div></div>
+      </div>
+      <div style="font-size:0.78rem;color:var(--muted);font-family:'JetBrains Mono',monospace;" id="confMethod">Method: —</div>
+    </div>
+  </div>
+
+  <!-- Chat -->
+  <div class="chat-area">
+    <div class="messages" id="messages">
+      <div class="msg-row">
+        <div class="msg-avatar bot">🤖</div>
+        <div class="msg-col">
+          <div class="bubble bot">
+            <div class="welcome-card">
+              <h3>👋 Hello! I'm Lohitha's Work Place.AI</h3>
+              <p>I'm your AI-powered FAQ assistant. I use <strong>NLP cosine similarity</strong> to find the best matching answer for your question. Ask me anything about our services, pricing, account, or support!</p>
+            </div>
+          </div>
+          <div class="bubble-meta">Lohitha's Work Place.AI • Just now</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Suggestions -->
+    <div class="suggestions" id="suggestions">
+      <div class="suggestion-chip" onclick="askTopic('How do I get started?')">🚀 How do I get started?</div>
+      <div class="suggestion-chip" onclick="askTopic('What are your pricing plans?')">💰 Pricing plans?</div>
+      <div class="suggestion-chip" onclick="askTopic('How do I contact support?')">📞 Contact support</div>
+      <div class="suggestion-chip" onclick="askTopic('Is my data secure?')">🔒 Data security</div>
+    </div>
+
+    <!-- Input -->
+    <div class="input-area">
+      <div class="input-wrap">
+        <textarea id="userInput" placeholder="Ask me anything… (Ctrl+Enter to send)" rows="1" oninput="autoResize(this)" onkeydown="handleKey(event)"></textarea>
+      </div>
+      <button class="send-btn" onclick="sendMessage()">➤</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// FAQ DATABASE
+// ═══════════════════════════════════════════════
+const FAQ_DB = [
+  { q: "What services do you offer?", a: "We offer a comprehensive suite of AI-powered tools including natural language processing, computer vision, predictive analytics, automated workflow solutions, and custom AI model development tailored to your business needs." },
+  { q: "How do I get started?", a: "Getting started is easy! Simply sign up for a free account on our website, complete the onboarding wizard, and you'll have access to our platform within minutes. Our team will reach out to schedule an onboarding call." },
+  { q: "What are your pricing plans?", a: "We offer three plans: 🆓 Free (up to 1,000 API calls/month), 💼 Pro at $49/month (50,000 calls, priority support), and 🏢 Enterprise (unlimited, custom pricing, dedicated account manager). Annual billing saves 20%." },
+  { q: "How do I contact support?", a: "You can reach our support team 24/7 via: 📧 Email: support@lohithaworkplace.ai | 💬 Live chat on our website | 📞 Phone: +91-9999999999 | 🎫 Submit a support ticket through our portal." },
+  { q: "How do I reset my password?", a: "To reset your password: 1) Go to the login page, 2) Click 'Forgot Password', 3) Enter your registered email address, 4) Check your inbox for the reset link (valid for 24 hours), 5) Create a new strong password. If you don't receive the email, check your spam folder." },
+  { q: "What is your refund policy?", a: "We offer a 30-day money-back guarantee for all paid plans. If you're not satisfied within the first 30 days, contact us for a full refund, no questions asked. Refunds are processed within 5-7 business days." },
+  { q: "Is my data secure?", a: "Absolutely! We take security very seriously. Your data is protected with: 🔐 AES-256 encryption at rest and in transit, SOC 2 Type II compliance, GDPR and CCPA compliant, regular third-party security audits, and zero-knowledge architecture where applicable." },
+  { q: "Do you have a mobile app?", a: "Yes! Our mobile app is available for both iOS (App Store) and Android (Google Play). The app provides full access to all features, real-time notifications, and an offline mode for core functionality." },
+  { q: "Can I integrate with other tools?", a: "We support 200+ integrations including Slack, Salesforce, HubSpot, Zapier, Google Workspace, Microsoft 365, Jira, GitHub, Shopify, and many more. We also provide a robust REST API and webhooks for custom integrations." },
+  { q: "How accurate is the AI?", a: "Our AI models achieve 94–98% accuracy depending on the use case. We continuously improve our models with feedback loops and monthly updates. Enterprise clients get custom fine-tuned models trained on their specific data." },
+  { q: "What programming languages do you support?", a: "Our SDK supports Python, JavaScript/Node.js, Java, Go, Ruby, PHP, .NET/C#, and Swift. REST API access means any language that can make HTTP requests is compatible." },
+  { q: "How long does setup take?", a: "Basic setup takes less than 5 minutes. Full integration with your existing stack typically takes 1–2 days for most use cases. Enterprise deployments with custom requirements may take 1–2 weeks." },
+  { q: "Do you offer a free trial?", a: "Yes! We offer a 14-day free trial of our Pro plan with no credit card required. You get access to all Pro features so you can fully evaluate the platform before committing." },
+  { q: "What is the uptime guarantee?", a: "We guarantee 99.9% uptime (SLA) backed by our infrastructure on AWS and GCP. We have redundant systems across multiple regions, and our status page shows real-time system health." },
+  { q: "Can I cancel anytime?", a: "Yes, you can cancel your subscription at any time from your account dashboard with no cancellation fees. Your access continues until the end of the current billing period." },
+  { q: "Do you offer team plans?", a: "Yes! Our Team plan supports multiple users under one account with role-based access control (Admin, Editor, Viewer). Teams of 5+ get volume discounts, and Enterprise plans support unlimited team members." },
+  { q: "What languages does your AI support?", a: "Our NLP models support 50+ languages including English, Spanish, French, German, Chinese, Japanese, Arabic, Hindi, Portuguese, Russian, Italian, Korean, and more. Translation accuracy varies by language pair." },
+  { q: "How do I upgrade my plan?", a: "You can upgrade your plan anytime from Settings → Billing → Change Plan. Upgrades take effect immediately and you're charged a prorated amount for the remainder of the billing cycle." },
+];
+
+// ═══════════════════════════════════════════════
+// NLP ENGINE — TF-IDF + COSINE SIMILARITY
+// ═══════════════════════════════════════════════
+const STOPWORDS = new Set(['a','an','the','is','it','in','on','at','to','for','of','and','or','but','with','what','how','do','i','my','can','you','your','we','our','does','are','was','be','have','has','this','that','these','those','will','would','could','should','may','might','am','been','being','get','got','let','its','from','by']);
+
+function tokenize(text) {
+  return text.toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(w => w && !STOPWORDS.has(w));
+}
+
+function tfIdf(docs) {
+  const N = docs.length;
+  const df = {};
+  const tfDocs = docs.map(doc => {
+    const tokens = tokenize(doc);
+    const tf = {};
+    tokens.forEach(t => tf[t] = (tf[t]||0) + 1);
+    Object.keys(tf).forEach(t => { tf[t] /= tokens.length; df[t] = (df[t]||0)+1; });
+    return tf;
+  });
+  return tfDocs.map(tf => {
+    const vec = {};
+    Object.keys(tf).forEach(t => { vec[t] = tf[t] * Math.log((N+1)/(df[t]+1)); });
+    return vec;
+  });
+}
+
+function cosineSim(a, b) {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  let dot = 0, na = 0, nb = 0;
+  keys.forEach(k => {
+    const av = a[k]||0, bv = b[k]||0;
+    dot += av*bv; na += av*av; nb += bv*bv;
+  });
+  return na && nb ? dot / (Math.sqrt(na)*Math.sqrt(nb)) : 0;
+}
+
+const questions = FAQ_DB.map(f => f.q + ' ' + f.a);
+const qVectors = tfIdf(questions);
+
+function findBestMatch(query) {
+  const qTokens = tokenize(query);
+  if (qTokens.length === 0) return { faq: FAQ_DB[0], score: 0 };
+
+  // TF-IDF vector for query
+  const qTf = {};
+  qTokens.forEach(t => qTf[t] = (qTf[t]||0)+1/qTokens.length);
+
+  let best = -1, bestIdx = 0;
+  qVectors.forEach((vec, i) => {
+    const sim = cosineSim(qTf, vec);
+    if (sim > best) { best = sim; bestIdx = i; }
+  });
+  return { faq: FAQ_DB[bestIdx], score: best };
+}
+
+// ═══════════════════════════════════════════════
+// CHAT UI
+// ═══════════════════════════════════════════════
+function sendMessage() {
+  const inp = document.getElementById('userInput');
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = '';
+  inp.style.height = 'auto';
+  addMessage(text, 'user');
+  document.getElementById('suggestions').style.display = 'none';
+  setTimeout(() => showTyping(), 300);
+  setTimeout(() => {
+    removeTyping();
+    respond(text);
+  }, 900 + Math.random()*400);
+}
+
+function respond(query) {
+  const { faq, score } = findBestMatch(query);
+  const pct = Math.round(score * 100);
+  let answer;
+
+  if (score < 0.04) {
+    // Low confidence — fall back to Claude
+    answerWithClaude(query);
+    return;
+  }
+
+  answer = faq.a;
+  const confBadge = `<div class="conf-badge">⚡ ${pct}% match — "${faq.q}"</div>`;
+  addMessage(answer + confBadge, 'bot', true);
+  updateConfidence(pct, 'Cosine Similarity');
+  showSuggestions(query);
+}
+
+async function answerWithClaude(query) {
+  try {
+    const faqContext = FAQ_DB.map(f => `Q: ${f.q}\nA: ${f.a}`).join('\n\n');
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{
+          role: 'user',
+          content: `You are Lohitha's Work Place.AI, a helpful FAQ assistant. Here are the FAQs:\n\n${faqContext}\n\nUser question: "${query}"\n\nAnswer helpfully based on the FAQs. If not covered, give a reasonable general answer. Be concise and friendly.`
+        }]
+      })
+    });
+    const data = await res.json();
+    const ans = data.content?.[0]?.text || "I'm not sure about that. Please contact our support team for more help!";
+    const confBadge = `<div class="conf-badge">🤖 AI-powered response</div>`;
+    addMessage(ans + confBadge, 'bot', true);
+    updateConfidence(0, 'AI Fallback');
+  } catch {
+    addMessage("I couldn't find a match for that. Please try rephrasing or contact our support team for help!", 'bot');
+  }
+}
+
+function addMessage(text, role, isHTML = false) {
+  const msgs = document.getElementById('messages');
+  const now = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  const row = document.createElement('div');
+  row.className = `msg-row ${role}`;
+  const icon = role === 'bot' ? '🤖' : '👤';
+  const avatarClass = role === 'bot' ? 'bot' : 'user';
+  row.innerHTML = `
+    <div class="msg-avatar ${avatarClass}">${icon}</div>
+    <div class="msg-col">
+      <div class="bubble ${role}">${isHTML ? text : escapeHtml(text)}</div>
+      <div class="bubble-meta">${role === 'bot' ? "Lohitha's Work Place.AI" : 'You'} • ${now}</div>
+    </div>
+  `;
+  msgs.appendChild(row);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function showTyping() {
+  const msgs = document.getElementById('messages');
+  const row = document.createElement('div');
+  row.className = 'msg-row';
+  row.id = 'typingRow';
+  row.innerHTML = `
+    <div class="msg-avatar bot">🤖</div>
+    <div class="msg-col">
+      <div class="bubble bot">
+        <div class="typing-indicator">
+          <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+        </div>
+      </div>
+    </div>`;
+  msgs.appendChild(row);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typingRow');
+  if (t) t.remove();
+}
+
+function askTopic(q) {
+  document.getElementById('userInput').value = q;
+  sendMessage();
+}
+
+function updateConfidence(pct, method) {
+  document.getElementById('confFill').style.width = pct + '%';
+  document.getElementById('confPercent').textContent = pct + '%';
+  document.getElementById('confMethod').textContent = `Method: ${method}`;
+}
+
+function showSuggestions(lastQ) {
+  const related = FAQ_DB.filter(f => f.q !== lastQ).slice(0,4);
+  const sg = document.getElementById('suggestions');
+  sg.style.display = 'flex';
+  sg.innerHTML = related.map(f =>
+    `<div class="suggestion-chip" onclick="askTopic('${f.q.replace(/'/g,"\\'")}')">${f.q}</div>`
+  ).join('');
+}
+
+function clearChat() {
+  const msgs = document.getElementById('messages');
+  msgs.innerHTML = '';
+  addMessage('Chat cleared! How can I help you?', 'bot');
+  document.getElementById('suggestions').style.display = 'flex';
+}
+
+function showFAQs() {
+  const list = FAQ_DB.map(f => `• ${f.q}`).join('\n');
+  addMessage('Here are the topics I can answer:\n\n' + list, 'bot');
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function escapeHtml(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+}
+</script>
+</body>
+</html>
